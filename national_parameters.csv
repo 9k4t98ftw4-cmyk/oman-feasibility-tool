@@ -1,0 +1,12 @@
+parameter,value,unit,source_id,conditions
+usd_per_omr,2.6,USD per OMR,S19,Fixed peg (OMR 1 = USD 2.6)
+corporate_tax_rate,15,%,S11,Standard rate; 3% small-company regime not modelled
+vat_rate,5,%,S12,Standard rate since 16 April 2021; zero-rated and exempt supplies exist
+customs_duty_rate,5,% of CIF,S12,GCC common external tariff on non-GCC goods; FTA and industrial exemptions may apply
+electricity_tariff,0.024,OMR/kWh,S8,Annual average of 21 baisa (winter) and 29 baisa (summer May-Aug) non-residential tariff; large users (>100 MWh/y) are on a cost-reflective tariff set yearly by APSR
+water_tariff,1.32,OMR/m3,S9,Non-residential potable water tariff for 2024 in the published schedule
+natural_gas_price,5.41,USD/MMBtu,S10,2026 price in a recent IGC industrial supply agreement (base 5.25 USD/MMBtu in 2025 + 3%/y); actual prices are negotiated per project
+min_wage_omani,325,OMR/month,S14,Minimum wage for Omani nationals in the private sector
+avg_wage_reference,820,OMR/month,S15,Average wage reference (survey-based)
+employer_social_security,10.5,% of Omani salary,S15,Employer contribution for Omani employees
+bank_lending_rate,5.33,%,S16,CBO weighted average lending rate (June 2026)
