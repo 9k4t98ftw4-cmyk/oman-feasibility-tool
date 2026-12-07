@@ -16,10 +16,18 @@ import engine as E
 import report
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(BASE, "data")
+
+
+def find_file(name, subfolder):
+    """Look for a file in its subfolder first, then in the main folder (if files were uploaded flat)."""
+    p = os.path.join(BASE, subfolder, name)
+    return p if os.path.exists(p) else os.path.join(BASE, name)
+
+
+DATA_FILES = {n: find_file(n, "data") for n in ("national_parameters.csv", "locations.csv", "sources.csv")}
 CASES = {
-    "Case 1 - Green ammonia, Duqm": os.path.join(BASE, "case_studies", "green_ammonia_duqm.json"),
-    "Case 2 - Methanol, Salalah": os.path.join(BASE, "case_studies", "methanol_salalah.json"),
+    "Case 1 - Green ammonia, Duqm": find_file("green_ammonia_duqm.json", "case_studies"),
+    "Case 2 - Methanol, Salalah": find_file("methanol_salalah.json", "case_studies"),
     "New project (blank template)": None,
 }
 
@@ -31,9 +39,9 @@ st.set_page_config(page_title="Oman Feasibility Tool", page_icon="🏭", layout=
 # ---------------------------------------------------------------------------
 def load_db_frames():
     if "db_nat" not in st.session_state:
-        st.session_state.db_nat = pd.read_csv(os.path.join(DATA, "national_parameters.csv"))
-        st.session_state.db_loc = pd.read_csv(os.path.join(DATA, "locations.csv"))
-        st.session_state.db_src = pd.read_csv(os.path.join(DATA, "sources.csv"))
+        st.session_state.db_nat = pd.read_csv(DATA_FILES["national_parameters.csv"])
+        st.session_state.db_loc = pd.read_csv(DATA_FILES["locations.csv"])
+        st.session_state.db_src = pd.read_csv(DATA_FILES["sources.csv"])
     return st.session_state.db_nat, st.session_state.db_loc, st.session_state.db_src
 
 
