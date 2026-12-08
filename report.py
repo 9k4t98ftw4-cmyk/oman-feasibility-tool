@@ -92,7 +92,7 @@ def build_report(res, msp, sens_df, sc, loc_df, db, ai_text: str = "") -> bytes:
         ["Annual fixed OPEX", _money(res["annual_fixed_opex"]), "Discounted payback (y)", _yrs(res["payback_discounted"])],
         ["Average annual net profit", _money(res["annual_net_profit"]), "Break-even capacity (t/y)",
          f"{res['breakeven_t_y']:,.0f} ({res['breakeven_pct_capacity']*100:.1f}%)"],
-        ["Unit production cost (OMR/t)", f"{res['unit_production_cost']:,.2f}", "Minimum selling price (OMR/t)",
+        ["Unit production cost (OMR/t)", f"{res['unit_production_cost']:,.2f}", "LCOP / Min. selling price (OMR/t)",
          "n/a" if msp is None else f"{msp:,.2f}"],
     ]
     el.append(_table(kpi, [4.6 * cm, 3.3 * cm, 4.8 * cm, 3.3 * cm]))
@@ -150,7 +150,7 @@ def build_report(res, msp, sens_df, sc, loc_df, db, ai_text: str = "") -> bytes:
     # 6. Location comparison
     el.append(Paragraph("6. Location comparison", h2))
     el.append(_fig_to_image(charts.location_chart(loc_df), 15))
-    lr = [["Location", "Holiday (y)", "TCI (OMR)", "NPV (OMR)", "IRR", "MSP (OMR/t)"]]
+    lr = [["Location", "Holiday (y)", "TCI (OMR)", "NPV (OMR)", "IRR", "LCOP (OMR/t)"]]
     for _, r in loc_df.iterrows():
         lr.append([r["Location"], str(r["Tax holiday (y)"]), _money(r["TCI (OMR)"]), _money(r["NPV (OMR)"]),
                    _pct(r["IRR"]), "n/a" if r["MSP (OMR/t)"] is None else f"{r['MSP (OMR/t)']:,.1f}"])

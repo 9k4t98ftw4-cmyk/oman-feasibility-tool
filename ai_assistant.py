@@ -56,6 +56,7 @@ def results_summary(res: Dict, loc_df=None, sens_df=None, sc=None, msp=None) -> 
         "unit_production_cost_OMR_per_t": round(res["unit_production_cost"], 2),
         "product_price_OMR_per_t": p.product_price_omr_t,
         "minimum_selling_price_OMR_per_t": round(msp, 2) if msp else None,
+        "LCOP_levelized_cost_of_production_OMR_per_t (same as MSP)": round(msp, 2) if msp else None,
         "NPV_OMR": round(res["NPV"]),
         "IRR": res["IRR"],
         "equity_IRR": res["equity_IRR"],
@@ -176,10 +177,10 @@ def rule_based_interpretation(s: Dict) -> str:
     if msp:
         gap = (msp - price) / price
         if gap > 0:
-            lines.append(f"- The minimum selling price is **OMR {msp:,.1f}/t**, {gap*100:.1f}% above the assumed "
+            lines.append(f"- The levelized cost of production (LCOP = minimum selling price) is **OMR {msp:,.1f}/t**, {gap*100:.1f}% above the assumed "
                          f"price of OMR {price:,.1f}/t. A price premium or offtake agreement at or above the MSP is needed.")
         else:
-            lines.append(f"- The product price (OMR {price:,.1f}/t) is {abs(gap)*100:.1f}% above the minimum selling "
+            lines.append(f"- The product price (OMR {price:,.1f}/t) is {abs(gap)*100:.1f}% above the LCOP / minimum selling "
                          f"price (OMR {msp:,.1f}/t), which gives a safety margin against price falls.")
     top = s.get("largest_opex_items", [])
     if top:
