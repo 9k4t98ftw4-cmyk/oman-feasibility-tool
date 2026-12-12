@@ -454,7 +454,22 @@ SENSITIVITY_PARAMS = {
     "Natural gas price": "_gas",
     "Discount rate": "discount_rate",
     "Labour cost": "_labour",
+    "Water price": "_water",
+    "Plant capacity": "capacity_t_y",
+    "Logistics cost": "logistics_omr_per_t",
+    "Maintenance cost": "maintenance_pct_fci",
+    "Corporate tax rate": "_tax",
 }
+
+# parameters shown by default in the sensitivity analysis (the user can add or remove any)
+DEFAULT_SENSITIVITY = ["Product price", "Purchased equipment cost", "Capacity utilization",
+                       "Raw material prices", "Electricity price", "Natural gas price",
+                       "Discount rate", "Labour cost"]
+
+# output indicators the sensitivity analysis can be run on
+SENSITIVITY_METRICS = {"NPV": "NPV (OMR)", "IRR": "Project IRR",
+                       "unit_production_cost": "Unit production cost (OMR/t)",
+                       "payback_simple": "Simple payback (years)"}
 
 
 def _apply_change(q: ProjectInputs, key: str, factor: float, db: OmanDatabase) -> None:
@@ -467,9 +482,19 @@ def _apply_change(q: ProjectInputs, key: str, factor: float, db: OmanDatabase) -
     elif key == "_gas":
         base = q.gas_price_usd_mmbtu if q.gas_price_usd_mmbtu is not None else db.nat("natural_gas_price")
         q.gas_price_usd_mmbtu = base * factor
+    elif key == "_water":
+        base = q.water_price_omr_m3 if q.water_price_omr_m3 is not None else db.nat("water_tariff")
+        q.water_price_omr_m3 = base * factor
+    elif key == "_tax":
+        base = q.tax_rate_override if q.tax_rate_override is not None else db.nat("corporate_tax_rate")
+        q.tax_rate_override = base * factor
     elif key == "_labour":
         q.omani_salary_omr_month *= factor
         q.expat_salary_omr_month *= factor
+    elif key == "capacity_t_y":
+        # plant sizing: equipment cost follows the six-tenths rule, PEC2 = PEC1 * (Q2/Q1)^0.6
+        q.capacity_t_y *= factor
+        q.purchased_equipment_omr *= factor ** 0.6
     elif key == "utilization":
         q.utilization = min(1.0, q.utilization * factor)
         q.first_year_utilization = min(1.0, q.first_year_utilization * factor)
@@ -477,32 +502,50 @@ def _apply_change(q: ProjectInputs, key: str, factor: float, db: OmanDatabase) -
         setattr(q, key, getattr(q, key) * factor)
 
 
+def _metric_value(r: Dict, metric: str) -> float:
+    v = r.get(metric)
+    return float("nan") if v is None else float(v)
+
+
 def sensitivity(p: ProjectInputs, db: OmanDatabase, delta: float = 0.20, metric: str = "NPV",
-                params: Optional[Dict[str, str]] = None) -> pd.DataFrame:
-    params = params or SENSITIVITY_PARAMS
-    base = run_model(p, db)[metric]
+                params: Optional[Dict[str, str]] = None,
+                ranges: Optional[Dict[str, tuple]] = None) -> pd.DataFrame:
+    """One-at-a-time sensitivity.
+
+    params : {label: key} of the parameters to test (default: DEFAULT_SENSITIVITY).
+    ranges : {label: (low_change, high_change)} as fractions, e.g. (-0.3, 0.1).
+             Parameters without an entry use (-delta, +delta).
+    metric : 'NPV', 'IRR', 'unit_production_cost' or 'payback_simple'.
+    """
+    if params is None:
+        params = {k: SENSITIVITY_PARAMS[k] for k in DEFAULT_SENSITIVITY}
+    ranges = ranges or {}
+    base = _metric_value(run_model(p, db), metric)
     out = []
     for label, key in params.items():
+        lo, hi = ranges.get(label, (-delta, delta))
         vals = {}
-        for tag, fac in (("low", 1 - delta), ("high", 1 + delta)):
+        for tag, ch in (("low", lo), ("high", hi)):
             q = p.copy()
-            _apply_change(q, key, fac, db)
-            vals[tag] = run_model(q, db)[metric]
-        out.append({"Parameter": label, f"{metric} at -{int(delta*100)}%": vals["low"],
-                    f"{metric} at +{int(delta*100)}%": vals["high"],
+            _apply_change(q, key, 1 + ch, db)
+            vals[tag] = _metric_value(run_model(q, db), metric)
+        out.append({"Parameter": label, "Low change (%)": lo * 100, "High change (%)": hi * 100,
+                    f"{metric} at low": vals["low"], f"{metric} at high": vals["high"],
                     "Swing": abs(vals["high"] - vals["low"]), "Base": base})
     return pd.DataFrame(out).sort_values("Swing", ascending=True).reset_index(drop=True)
 
 
 def spider(p: ProjectInputs, db: OmanDatabase, steps=(-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3),
-           params: Optional[Dict[str, str]] = None) -> pd.DataFrame:
-    params = params or SENSITIVITY_PARAMS
+           params: Optional[Dict[str, str]] = None, metric: str = "NPV") -> pd.DataFrame:
+    if params is None:
+        params = {k: SENSITIVITY_PARAMS[k] for k in DEFAULT_SENSITIVITY}
     rows = []
     for label, key in params.items():
-        for s in steps:
+        for s_ in steps:
             q = p.copy()
-            _apply_change(q, key, 1 + s, db)
-            rows.append({"Parameter": label, "Change (%)": s * 100, "NPV": run_model(q, db)["NPV"]})
+            _apply_change(q, key, 1 + s_, db)
+            rows.append({"Parameter": label, "Change (%)": s_ * 100,
+                         metric: _metric_value(run_model(q, db), metric)})
     return pd.DataFrame(rows)
 
 

@@ -69,33 +69,48 @@ def opex_chart(opex_ss: dict):
     return fig
 
 
-def tornado_chart(sens: pd.DataFrame, metric: str = "NPV"):
-    low_col = [c for c in sens.columns if "at -" in c][0]
-    high_col = [c for c in sens.columns if "at +" in c][0]
+def _metric_fmt(metric: str):
+    if metric == "IRR":
+        return mtick.FuncFormatter(lambda v, _: f"{v*100:.1f}%"), "Project IRR"
+    if metric == "unit_production_cost":
+        return mtick.FuncFormatter(lambda v, _: f"{v:,.0f}"), "Unit production cost (OMR/t)"
+    if metric == "payback_simple":
+        return mtick.FuncFormatter(lambda v, _: f"{v:.1f}"), "Simple payback (years)"
+    return mtick.FuncFormatter(_m), "NPV (million OMR)"
+
+
+def tornado_chart(sens: pd.DataFrame, metric: str = None):
+    low_col = [c for c in sens.columns if c.endswith("at low")][0]
+    metric = metric or low_col[:-len(" at low")]
+    high_col = [c for c in sens.columns if c.endswith("at high")][0]
     base = sens["Base"].iloc[0]
-    fig, ax = plt.subplots(figsize=(8, 4.2))
+    fmt, label = _metric_fmt(metric)
+    fig, ax = plt.subplots(figsize=(8, max(3.0, 0.45 * len(sens) + 1.2)))
     for i, r in sens.iterrows():
         ax.barh(i, r[low_col] - base, left=base, color=BAD, alpha=0.7)
         ax.barh(i, r[high_col] - base, left=base, color=GOOD, alpha=0.7)
     ax.set_yticks(range(len(sens)))
-    ax.set_yticklabels(sens["Parameter"])
+    ax.set_yticklabels([f"{r['Parameter']} ({r['Low change (%)']:+.0f}% / {r['High change (%)']:+.0f}%)"
+                        for _, r in sens.iterrows()], fontsize=8)
     ax.axvline(base, color="black", lw=1)
-    ax.xaxis.set_major_formatter(mtick.FuncFormatter(_m))
-    ax.set_xlabel(f"{metric} (million OMR); red = parameter -20%, green = parameter +20%")
-    ax.set_title(f"Sensitivity of {metric} to key parameters (±20%)", loc="left", fontsize=11, fontweight="bold")
+    ax.xaxis.set_major_formatter(fmt)
+    ax.set_xlabel(f"{label}; red = low value of parameter, green = high value")
+    ax.set_title(f"Sensitivity of {label}", loc="left", fontsize=11, fontweight="bold")
     ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
     return fig
 
 
-def spider_chart(sp: pd.DataFrame):
+def spider_chart(sp: pd.DataFrame, metric: str = "NPV"):
+    fmt, label = _metric_fmt(metric)
     fig, ax = plt.subplots(figsize=(8, 4.2))
     for name, g in sp.groupby("Parameter"):
-        ax.plot(g["Change (%)"], g["NPV"], marker="o", ms=3, label=name)
-    ax.axhline(0, color="black", lw=0.8)
-    ax.yaxis.set_major_formatter(mtick.FuncFormatter(_m))
+        ax.plot(g["Change (%)"], g[metric], marker="o", ms=3, label=name)
+    if metric == "NPV":
+        ax.axhline(0, color="black", lw=0.8)
+    ax.yaxis.set_major_formatter(fmt)
     ax.set_xlabel("Change in parameter (%)")
-    _style(ax, "NPV response to parameter changes", "NPV (million OMR)")
+    _style(ax, f"{label} response to parameter changes", label)
     ax.legend(fontsize=7, frameon=False, ncol=2)
     fig.tight_layout()
     return fig
