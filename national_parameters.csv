@@ -10,3 +10,4 @@ min_wage_omani,325,OMR/month,S14,Minimum wage for Omani nationals in the private
 avg_wage_reference,820,OMR/month,S15,Average wage reference (survey-based)
 employer_social_security,10.5,% of Omani salary,S15,Employer contribution for Omani employees
 bank_lending_rate,5.33,%,S16,CBO weighted average lending rate (June 2026)
+lpg_price,490,USD/t,S25,"Saudi Aramco contract price (CP) Dec 2025: propane 495, butane 485 USD/t (average used); Middle East LPG benchmark, changes monthly"
